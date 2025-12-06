@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>سایت مداحی احمدرضا</title>
+    <style>
+        body {
+            background: #0d0d0d;
+            color: white;
+            font-family: sans-serif;
+            padding: 20px;
+        }
+        .page {
+            max-width: 450px;
+            margin: auto;
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 15px;
+            display: none;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #2a2a2a;
+            border: none;
+            color: white;
+            border-radius: 8px;
+        }
+        label {
+            margin-top: 10px;
+            display: block;
+            opacity: 0.8;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #008cff;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .m-item {
+            background: #222;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+        }
+        img.cover {
+            width: 100%;
+            border-radius: 10px;
+        }
+        audio { width: 100%; margin-top: 10px; }
+        .delete-btn {
+            background: red;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<!-- صفحه ورود -->
+<div id="loginPage" class="page" style="display:block;">
+    <h2>ورود</h2>
+    <input id="email" type="email" placeholder="ایمیل">
+    <input id="pass" type="password" placeholder="پسورد">
+    <button onclick="login()">ورود</button>
+</div>
+
+<!-- صفحه مداحی‌ها -->
+<div id="madahiPage" class="page">
+    <h2>مداحی‌ها</h2>
+
+    <!-- فقط مخصوص ادمین -->
+    <div id="adminPanel" style="display:none;">
+        <h3>افزودن مداحی</h3>
+        <input id="title" type="text" placeholder="نام مداحی">
+
+        <label>این برای صوت</label>
+        <input id="audioFile" type="file" accept="audio/*">
+
+        <label>این برای عکس</label>
+        <input id="imageFile" type="file" accept="image/*">
+
+        <button onclick="addMadahi()">افزودن</button>
+    </div>
+
+    <div id="madahiList"></div>
+</div>
+
+<script>
+let currentUser = null;
+let isAdmin = false;
+
+// ورود
+function login() {
+    let email = document.getElementById("email").value;
+    let pass = document.getElementById("pass").value;
+
+    if (!email || !pass) {
+        alert("لطفا ایمیل و پسورد را وارد کن");
+        return;
+    }
+
+    currentUser = email;
+
+    // فقط این پسورد ادمین است
+    if (pass === "ahmadreza@ah") {
+        isAdmin = true;
+        document.getElementById("adminPanel").style.display = "block";
+    } else {
+        isAdmin = false;
+        document.getElementById("adminPanel").style.display = "none";
+    }
+
+    // رفتن به صفحه جدید
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("madahiPage").style.display = "block";
+
+    loadMadahi();
+}
+
+// افزودن مداحی
+function addMadahi() {
+    if (!isAdmin) return;
+
+    let title = document.getElementById("title").value;
+    let audio = document.getElementById("audioFile").files[0];
+    let img = document.getElementById("imageFile").files[0];
+
+    if (!title || !audio || !img) {
+        alert("تمام فیلدها را پر کن");
+        return;
+    }
+
+    let reader1 = new FileReader();
+    let reader2 = new FileReader();
+
+    reader1.onload = (e1) => {
+        let audioData = e1.target.result;
+
+        reader2.onload = (e2) => {
+            let imgData = e2.target.result;
+
+            let list = JSON.parse(localStorage.getItem("madahiList") || "[]");
+
+            list.push({
+                title: title,
+                audio: audioData,
+                image: imgData,
+                owner: currentUser
+            });
+
+            localStorage.setItem("madahiList", JSON.stringify(list));
+            loadMadahi();
+        };
+
+        reader2.readAsDataURL(img);
+    };
+
+    reader1.readAsDataURL(audio);
+}
+
+// نمایش مداحی‌ها
+function loadMadahi() {
+    let box = document.getElementById("madahiList");
+    box.innerHTML = "";
+
+    let list = JSON.parse(localStorage.getItem("madahiList") || "[]");
+
+    list.forEach((item, index) => {
+        box.innerHTML += `
+            <div class="m-item">
+                <img class="cover" src="${item.image}">
+                <h3>${item.title}</h3>
+                <audio controls src="${item.audio}"></audio>
+                ${item.owner === currentUser ? 
+                    `<button class="delete-btn" onclick="deleteMadahi(${index})">حذف</button>`
+                    : ""}
+            </div>
+        `;
+    });
+}
+
+// حذف فقط توسط صاحب
+function deleteMadahi(i) {
+    let list = JSON.parse(localStorage.getItem("madahiList") || "[]");
+    list.splice(i,1);
+    localStorage.setItem("madahiList", JSON.stringify(list));
+    loadMadahi();
+}
+</script>
+
+</body>
+</html>
